@@ -460,15 +460,16 @@ public class ShareTinkerInternals {
         return (flag == ShareConstants.TINKER_ENABLE_ALL);
     }
 
+    private static String getMainProcessName(Context context) {
+        final ApplicationInfo applicationInfo = context.getApplicationInfo();
+        if (applicationInfo != null && !isNullOrNil(applicationInfo.processName)) {
+            return applicationInfo.processName;
+        }
+        return context.getPackageName();
+    }
+
     public static boolean isInMainProcess(Context context) {
-        String mainProcessName = null;
-        ApplicationInfo applicationInfo = context.getApplicationInfo();
-        if (applicationInfo != null) {
-            mainProcessName = applicationInfo.processName;
-        }
-        if (isNullOrNil(mainProcessName)) {
-            mainProcessName = context.getPackageName();
-        }
+        final String mainProcessName = getMainProcessName(context);
         String processName = getProcessName(context);
         if (processName == null || processName.length() == 0) {
             processName = "";
@@ -526,13 +527,14 @@ public class ShareTinkerInternals {
         }
         List<ActivityManager.RunningAppProcessInfo> appProcessList = am.getRunningAppProcesses();
         if (appProcessList != null) {
+            final String mainProcessName = getMainProcessName(context);
             // NOTE: getRunningAppProcess() ONLY GIVE YOU THE PROCESS OF YOUR OWN PACKAGE IN ANDROID M
             // BUT THAT'S ENOUGH HERE
             for (ActivityManager.RunningAppProcessInfo ai : appProcessList) {
                 if (ai.uid != android.os.Process.myUid()) {
                     continue;
                 }
-                if (ai.processName.equals(context.getPackageName())) {
+                if (ai.processName.equals(mainProcessName)) {
                     continue;
                 }
                 android.os.Process.killProcess(ai.pid);
